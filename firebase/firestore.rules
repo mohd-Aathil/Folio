@@ -160,8 +160,9 @@ service cloud.firestore {
           && memberId != uid()
           && resource.data.role != 'owner'
           && request.resource.data.role in ['editor', 'viewer'];
+        // The owner may delete any membership while deleting the notebook,
+        // including their own 'owner' record. A member may remove only their own.
         allow delete: if signedIn()
-          && resource.data.role != 'owner'
           && (isOwner(nbId) || memberId == uid());
       }
 
@@ -187,7 +188,10 @@ service cloud.firestore {
           && request.resource.data.actorId == uid()
           && (isMember(nbId) || requestId_self(nbId))
           && request.resource.data.keys().hasAll(['type', 'actorId', 'at']);
-        allow update, delete: if false;
+        // Audit rows are append-only, but the owner must be able to remove
+        // them when the notebook is deleted.
+        allow update: if false;
+        allow delete: if isOwner(nbId);
       }
 
       function requestId_self(nbId) {
