@@ -1,0 +1,14 @@
+{
+  "name": "folio",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Folio - a soft place to put your thoughts.",
+  "scripts": {
+    "setup": "npm --prefix frontend install && npm --prefix backend/collaboration install",
+    "emulators": "firebase emulators:start --project demo-folio --only auth,firestore,storage",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:collab": "npm --prefix backend/collaboration run dev",
+    "build": "npm --prefix frontend run build && npm --prefix backend/collaboration run build",
+    "typecheck": "npm --prefix frontend run typecheck && npm --prefix backend/collaboration run typecheck"
+  }
+}

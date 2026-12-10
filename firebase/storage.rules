@@ -1,0 +1,43 @@
+rules_version = '2';
+
+// Folio Cloud Storage rules.
+// Files live outside Firestore and outside Yjs documents.
+// Access mirrors notebook membership, read from Firestore by the rules engine.
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isImage() {
+      return request.resource.contentType.matches('image/.*');
+    }
+
+    function maxSize(mb) {
+      return request.resource.size < mb * 1024 * 1024;
+    }
+
+    function nbRole(nbId) {
+      let doc = firestore.get(/databases/(default)/documents/notebooks/$(nbId)).data;
+      let member = firestore.get(/databases/(default)/documents/notebooks/$(nbId)/members/$(request.auth.uid)).data;
+      return doc.ownerId == request.auth.uid ? 'owner' : (member != null ? member.role : 'none');
+    }
+
+    match /users/{userId}/avatar/{file} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == userId && isImage() && maxSize(5);
+    }
+
+    // Covers, page images, stickers, decorative assets.
+    match /notebooks/{nbId}/{folder}/{file} {
+      allow read: if signedIn() && nbRole(nbId) != 'none';
+      allow write: if signedIn()
+        && nbRole(nbId) in ['owner', 'editor']
+        && isImage()
+        && maxSize(10);
+      allow delete: if signedIn() && nbRole(nbId) in ['owner', 'editor'];
+    }
+  }
+}

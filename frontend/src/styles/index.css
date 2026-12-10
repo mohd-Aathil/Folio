@@ -1,0 +1,345 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ------------------------------------------------------------------ */
+/* Folio design tokens                                                 */
+/* ------------------------------------------------------------------ */
+:root {
+  --folio-ivory: #f5efe5;
+  --folio-cream: #fbf8f2;
+  --folio-beige: #eee5d9;
+  --folio-charcoal: #40372f;
+  --folio-muted: #8b7d6e;
+  --folio-brown: #80664f;
+  --folio-sage: #76816a;
+  --folio-rose: #c39a88;
+  --folio-sand: #e6dbcd;
+  --folio-ink: #332c26;
+
+  --page-font: 'Caveat', cursive;
+  --page-width: 820px;
+  --page-height: 1060px;
+  --grain-opacity: 0.5;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--folio-ivory);
+  color: var(--folio-charcoal);
+  font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+  font-feature-settings: 'ss01' on;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overscroll-behavior-y: none;
+}
+
+::selection {
+  background: rgba(195, 154, 136, 0.35);
+}
+
+/* Warm desk grain for the app background. Very subtle on purpose. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.35;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='0.16'/%3E%3C/svg%3E");
+}
+
+#root {
+  position: relative;
+  z-index: 1;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: Lora, Georgia, serif;
+  letter-spacing: -0.01em;
+}
+
+/* ------------------------------------------------------------------ */
+/* Paper                                                               */
+/* ------------------------------------------------------------------ */
+.paper {
+  background-color: var(--folio-cream);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23p)' opacity='0.035'/%3E%3C/svg%3E");
+}
+
+.paper-lined {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23p)' opacity='0.03'/%3E%3C/svg%3E"),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 35px,
+      rgba(139, 125, 110, 0.22) 35px,
+      rgba(139, 125, 110, 0.22) 36px
+    );
+}
+
+.paper-dotted {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23p)' opacity='0.03'/%3E%3C/svg%3E"),
+    radial-gradient(circle, rgba(139, 125, 110, 0.35) 1.1px, transparent 1.4px);
+  background-size: 200px 200px, 28px 28px;
+  background-position: 0 0, 0 0;
+}
+
+.paper-grid {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23p)' opacity='0.03'/%3E%3C/svg%3E"),
+    linear-gradient(to right, rgba(139, 125, 110, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(139, 125, 110, 0.16) 1px, transparent 1px);
+  background-size: 200px 200px, 28px 28px, 28px 28px;
+}
+
+.paper-graph {
+  background-image:
+    linear-gradient(to right, rgba(118, 129, 106, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(118, 129, 106, 0.16) 1px, transparent 1px);
+  background-size: 22px 22px, 22px 22px;
+}
+
+/* The spine: a soft inner shadow on the left edge of a page. */
+.page-spine::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 46px;
+  pointer-events: none;
+  background: linear-gradient(
+    to right,
+    rgba(64, 55, 47, 0.14),
+    rgba(64, 55, 47, 0.05) 40%,
+    transparent
+  );
+  border-radius: inherit;
+}
+
+.page-edge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(230, 219, 205, 0.9);
+}
+
+/* ------------------------------------------------------------------ */
+/* Notebook cover textures                                             */
+/* ------------------------------------------------------------------ */
+.cover-linen {
+  background-image:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.07) 0 2px, transparent 2px 4px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.05) 0 2px, transparent 2px 4px);
+}
+
+.cover-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23g)' opacity='0.22'/%3E%3C/svg%3E");
+}
+
+/* ------------------------------------------------------------------ */
+/* Rich text (Tiptap)                                                  */
+/* ------------------------------------------------------------------ */
+.folio-prose {
+  font-family: var(--page-font);
+  color: var(--folio-ink);
+  font-size: 22px;
+  line-height: 1.72;
+  outline: none;
+  word-break: break-word;
+}
+
+.folio-prose:focus,
+.folio-prose:focus-visible {
+  outline: none;
+}
+
+.folio-prose > * + * {
+  margin-top: 0.65em;
+}
+
+.folio-prose p {
+  margin: 0;
+  min-height: 1.4em;
+}
+
+.folio-prose h1,
+.folio-prose h2,
+.folio-prose h3 {
+  font-family: Lora, Georgia, serif;
+  line-height: 1.25;
+  margin: 0.4em 0 0.1em;
+  color: var(--folio-charcoal);
+}
+
+.folio-prose h1 {
+  font-size: 2em;
+}
+.folio-prose h2 {
+  font-size: 1.55em;
+}
+.folio-prose h3 {
+  font-size: 1.25em;
+}
+
+.folio-prose ul,
+.folio-prose ol {
+  padding-left: 1.4em;
+}
+
+.folio-prose ul {
+  list-style: disc;
+}
+.folio-prose ol {
+  list-style: decimal;
+}
+.folio-prose li::marker {
+  color: var(--folio-muted);
+}
+
+.folio-prose a {
+  color: var(--folio-brown);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.folio-prose mark {
+  background: rgba(195, 154, 136, 0.35);
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+.folio-prose blockquote {
+  border-left: 2px solid var(--folio-rose);
+  padding-left: 0.9em;
+  color: var(--folio-muted);
+  font-style: italic;
+}
+
+.folio-prose code {
+  font-family: 'DM Sans', monospace;
+  font-size: 0.85em;
+  background: rgba(230, 219, 205, 0.6);
+  padding: 0.1em 0.3em;
+  border-radius: 3px;
+}
+
+.folio-prose p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: rgba(139, 125, 110, 0.65);
+  font-style: italic;
+}
+
+/* Collaboration carets */
+.collaboration-cursor__caret {
+  position: relative;
+  margin-left: -1px;
+  margin-right: -1px;
+  border-left: 1.5px solid;
+  border-right: 1.5px solid;
+  word-break: normal;
+  pointer-events: none;
+}
+
+.collaboration-cursor__label {
+  position: absolute;
+  top: -1.35em;
+  left: -1px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: normal;
+  color: #fff;
+  padding: 1px 5px;
+  border-radius: 4px 4px 4px 0;
+  white-space: nowrap;
+  user-select: none;
+  opacity: 0.9;
+}
+
+/* ------------------------------------------------------------------ */
+/* Scrollbars and focus                                                */
+/* ------------------------------------------------------------------ */
+.folio-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(139, 125, 110, 0.35) transparent;
+}
+.folio-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.folio-scroll::-webkit-scrollbar-thumb {
+  background: rgba(139, 125, 110, 0.3);
+  border-radius: 999px;
+}
+.folio-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--folio-brown);
+  outline-offset: 2px;
+}
+
+.folio-input {
+  @apply w-full rounded-folio border border-sand bg-cream px-3 py-2 text-sm text-charcoal placeholder:text-muted/60 focus:border-brown/60 focus:outline-none;
+}
+
+.folio-label {
+  @apply mb-1 block text-[11px] font-medium uppercase tracking-[0.14em] text-muted;
+}
+
+/* ------------------------------------------------------------------ */
+/* Print / PDF export                                                  */
+/* ------------------------------------------------------------------ */
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+  body::before,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+  .print-page {
+    break-after: page;
+    page-break-after: always;
+    box-shadow: none !important;
+  }
+  .print-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

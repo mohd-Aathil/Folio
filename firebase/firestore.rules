@@ -1,0 +1,198 @@
+rules_version = '2';
+
+// Folio Firestore security rules.
+// All authorization is derived from authoritative data (notebook.ownerId, members/{uid}.role).
+// Notebook public IDs are identifiers only. They never grant access by themselves.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    function nbPath(nbId) {
+      return /databases/$(database)/documents/notebooks/$(nbId);
+    }
+
+    function nb(nbId) {
+      return get(nbPath(nbId)).data;
+    }
+
+    function nbExists(nbId) {
+      return exists(nbPath(nbId));
+    }
+
+    function memberPath(nbId, memberId) {
+      return /databases/$(database)/documents/notebooks/$(nbId)/members/$(memberId);
+    }
+
+    function memberExists(nbId) {
+      return exists(memberPath(nbId, uid()));
+    }
+
+    function memberRole(nbId) {
+      return get(memberPath(nbId, uid())).data.role;
+    }
+
+    function isOwner(nbId) {
+      return signedIn() && nbExists(nbId) && nb(nbId).ownerId == uid();
+    }
+
+    function isEditor(nbId) {
+      return signedIn() && nbExists(nbId) &&
+        (nb(nbId).ownerId == uid() ||
+         (memberExists(nbId) && memberRole(nbId) == 'editor'));
+    }
+
+    function isMember(nbId) {
+      return signedIn() && nbExists(nbId) &&
+        (nb(nbId).ownerId == uid() || memberExists(nbId));
+    }
+
+    function editorCanAddPages(nbId) {
+      return nb(nbId).settings.editorCanAddPages == true;
+    }
+
+    function editorCanDeletePages(nbId) {
+      return nb(nbId).settings.editorCanDeletePages == true;
+    }
+
+    function sharingEnabled(nbId) {
+      return nb(nbId).sharing.enabled == true;
+    }
+
+    // ---------- users ----------
+    match /users/{userId} {
+      allow get: if signedIn();
+      allow list: if signedIn() && request.query.limit <= 10;
+      allow create: if signedIn()
+        && userId == uid()
+        && request.resource.data.uid == uid();
+      // Username is immutable here. It is reserved once and cannot be swapped.
+      allow update: if signedIn()
+        && userId == uid()
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.username == resource.data.username;
+      allow delete: if signedIn() && userId == uid();
+
+      match /shared/{nbId} {
+        allow read: if signedIn() && userId == uid();
+        allow create: if signedIn() && (userId == uid() || isOwner(nbId));
+        allow update: if signedIn() && (userId == uid() || isOwner(nbId));
+        allow delete: if signedIn() && (userId == uid() || isOwner(nbId));
+      }
+
+      match /favorites/{nbId} {
+        allow read, write: if signedIn() && userId == uid();
+      }
+    }
+
+    match /usernameIndex/{name} {
+      allow get: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == uid();
+      allow delete: if signedIn() && resource.data.uid == uid();
+    }
+
+    // ---------- public notebook ID registry ----------
+    // Readable by signed-in users so they can resolve a shared ID and check availability.
+    // A private notebook must not publish its title through this registry.
+    match /notebookIds/{publicId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.ownerId == uid()
+        && request.resource.data.notebookId is string
+        && (request.resource.data.sharingEnabled == true || request.resource.data.title == '');
+      allow update: if signedIn()
+        && resource.data.ownerId == uid()
+        && request.resource.data.ownerId == resource.data.ownerId
+        && (request.resource.data.sharingEnabled == true || request.resource.data.title == '');
+      allow delete: if signedIn() && resource.data.ownerId == uid();
+    }
+
+    match /userPreferences/{userId} {
+      allow read, write: if signedIn() && userId == uid();
+    }
+
+    // ---------- notebooks ----------
+    match /notebooks/{nbId} {
+      allow get: if isMember(nbId);
+      // List queries must be provable per document, so ownership is the filter.
+      allow list: if signedIn() && resource.data.ownerId == uid();
+
+      allow create: if signedIn()
+        && request.resource.data.ownerId == uid()
+        && request.resource.data.publicId is string
+        && exists(/databases/$(database)/documents/notebookIds/$(request.resource.data.publicId))
+        && get(/databases/$(database)/documents/notebookIds/$(request.resource.data.publicId)).data.notebookId == nbId;
+
+      allow update: if isOwner(nbId)
+        ? request.resource.data.ownerId == resource.data.ownerId
+        : (isEditor(nbId) &&
+           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt', 'lastActivityAt', 'excerpt', 'pageCount']));
+
+      allow delete: if isOwner(nbId);
+
+      match /pages/{pageId} {
+        allow read: if isMember(nbId);
+        allow create: if isEditor(nbId)
+          && (isOwner(nbId) || editorCanAddPages(nbId))
+          && request.resource.data.notebookId == nbId;
+        allow update: if isEditor(nbId);
+        allow delete: if isOwner(nbId) || (isEditor(nbId) && editorCanDeletePages(nbId));
+      }
+
+      match /members/{memberId} {
+        allow read: if isMember(nbId);
+        allow create: if signedIn()
+          && ((isOwner(nbId)
+               && memberId != uid()
+               && request.resource.data.uid == memberId
+               && request.resource.data.role in ['editor', 'viewer'])
+              || (memberId == uid()
+                  && isOwner(nbId)
+                  && request.resource.data.role == 'owner'));
+        allow update: if isOwner(nbId)
+          && memberId != uid()
+          && resource.data.role != 'owner'
+          && request.resource.data.role in ['editor', 'viewer'];
+        allow delete: if signedIn()
+          && resource.data.role != 'owner'
+          && (isOwner(nbId) || memberId == uid());
+      }
+
+      match /accessRequests/{requestId} {
+        allow get: if signedIn() && (isOwner(nbId) || requestId == uid());
+        allow list: if signedIn() && isOwner(nbId);
+        allow create: if signedIn()
+          && requestId == uid()
+          && !isMember(nbId)
+          && request.resource.data.uid == uid()
+          && request.resource.data.status == 'pending'
+          && sharingEnabled(nbId)
+          && nb(nbId).sharing.policy == 'request';
+        allow update: if signedIn()
+          && ((requestId == uid() && request.resource.data.status == 'cancelled')
+              || (isOwner(nbId) && requestId != uid()));
+        allow delete: if signedIn() && (isOwner(nbId) || requestId == uid());
+      }
+
+      match /activity/{activityId} {
+        allow read: if isMember(nbId);
+        allow create: if signedIn()
+          && request.resource.data.actorId == uid()
+          && (isMember(nbId) || requestId_self(nbId))
+          && request.resource.data.keys().hasAll(['type', 'actorId', 'at']);
+        allow update, delete: if false;
+      }
+
+      function requestId_self(nbId) {
+        return exists(/databases/$(database)/documents/notebooks/$(nbId)/accessRequests/$(uid()));
+      }
+    }
+  }
+}

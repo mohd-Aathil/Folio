@@ -1,0 +1,49 @@
+{
+  "name": "folio-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "@hocuspocus/provider": "4.10.0",
+    "@tiptap/extension-collaboration": "2.11.5",
+    "@tiptap/extension-collaboration-cursor": "2.11.5",
+    "@tiptap/extension-color": "2.11.5",
+    "@tiptap/extension-font-family": "2.11.5",
+    "@tiptap/extension-highlight": "2.11.5",
+    "@tiptap/extension-link": "2.11.5",
+    "@tiptap/extension-placeholder": "2.11.5",
+    "@tiptap/extension-text-align": "2.11.5",
+    "@tiptap/extension-text-style": "2.11.5",
+    "@tiptap/extension-underline": "2.11.5",
+    "@tiptap/pm": "2.11.5",
+    "@tiptap/react": "2.11.5",
+    "@tiptap/starter-kit": "2.11.5",
+    "fabric": "6.7.1",
+    "firebase": "^13.4.0",
+    "lucide-react": "1.89.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-pageflip": "2.0.3",
+    "react-router-dom": "6.30.1",
+    "y-indexeddb": "9.0.12",
+    "yjs": "13.6.33",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.2",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "@vitejs/plugin-react": "4.4.1",
+    "autoprefixer": "10.4.20",
+    "postcss": "8.4.49",
+    "tailwindcss": "3.4.17",
+    "typescript": "5.6.3",
+    "vite": "6.3.5"
+  }
+}
