@@ -105,7 +105,8 @@ export function ProfilePage() {
 
   const sendReset = async () => {
     try {
-      if (profile.email) await requestPasswordReset(profile.email);
+      const address = firebaseUser?.email ?? profile.email;
+      if (address) await requestPasswordReset(address);
       toast('Password reset link sent to your email.', 'success');
     } catch (err) {
       toastError(err);
@@ -184,7 +185,7 @@ export function ProfilePage() {
         <div className="mt-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-folio border border-sand/80 bg-ivory/60 px-3 py-2.5">
             <div>
-              <p className="text-sm text-charcoal">{profile.email}</p>
+              <p className="text-sm text-charcoal">{firebaseUser?.email ?? profile.email ?? 'Signed in'}</p>
               <p className="text-[11px] text-muted">
                 {firebaseUser?.emailVerified ? 'Email verified' : 'Email not verified yet'}
               </p>

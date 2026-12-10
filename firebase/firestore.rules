@@ -103,14 +103,17 @@ service cloud.firestore {
     // A private notebook must not publish its title through this registry.
     match /notebookIds/{publicId} {
       allow read: if signedIn();
+      // A private notebook must not publish its title or the owner's name.
       allow create: if signedIn()
         && request.resource.data.ownerId == uid()
         && request.resource.data.notebookId is string
-        && (request.resource.data.sharingEnabled == true || request.resource.data.title == '');
+        && (request.resource.data.sharingEnabled == true
+            || (request.resource.data.title == '' && request.resource.data.ownerDisplayName == ''));
       allow update: if signedIn()
         && resource.data.ownerId == uid()
         && request.resource.data.ownerId == resource.data.ownerId
-        && (request.resource.data.sharingEnabled == true || request.resource.data.title == '');
+        && (request.resource.data.sharingEnabled == true
+            || (request.resource.data.title == '' && request.resource.data.ownerDisplayName == ''));
       allow delete: if signedIn() && resource.data.ownerId == uid();
     }
 

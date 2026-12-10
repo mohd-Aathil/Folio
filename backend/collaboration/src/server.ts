@@ -3,24 +3,41 @@ import http from 'node:http';
 import { Server } from '@hocuspocus/server';
 import { config, log } from './env.js';
 import { authorizeSession, type NotebookSession } from './authorization/permissions.js';
+import { checkAuthAttempt, clientIp, noteSession, releaseSession } from './limits.js';
 import { sqliteExtension } from './persistence/sqlite.js';
 import { initFirebase } from './authentication/verifyToken.js';
 
 initFirebase();
 
-const server = new Server<{ session: NotebookSession }>({
+interface ConnectionContext {
+  session: NotebookSession;
+  ip: string | null;
+}
+
+const server = new Server<ConnectionContext>({
   port: config.port,
   address: config.host,
   debounce: 2000,
   maxDebounce: 10000,
   quiet: true,
 
-  async onAuthenticate({ token, documentName, connectionConfig }) {
+  // ws limits apply before authentication, so they cap what an unauthenticated
+  // socket can make the process buffer. A normal Yjs message is far smaller.
+  websocketOptions: {
+    maxPayload: 4 * 1024 * 1024,
+    maxFragments: 64,
+    maxBufferedChunks: 256,
+  },
+
+  async onAuthenticate({ token, documentName, connectionConfig, requestHeaders }) {
+    const ip = clientIp(requestHeaders);
     try {
+      checkAuthAttempt(ip);
       const session = await authorizeSession(token, documentName);
+      noteSession(session.uid, ip);
       // Enforced on the server: a viewer never gets a writable session.
       connectionConfig.readOnly = session.readOnly;
-      return { session };
+      return { session, ip };
     } catch (error) {
       // Reason only, never the token, so a refused user can be diagnosed.
       log('refused', documentName, error instanceof Error ? error.message : String(error));
@@ -32,8 +49,9 @@ const server = new Server<{ session: NotebookSession }>({
     log('client connected to', documentName);
   },
 
-  async onDisconnect({ documentName }) {
-    log('client left', documentName);
+  async onDisconnect({ context }) {
+    releaseSession(context.session.uid, context.ip);
+    log('client left');
   },
 
   extensions: [sqliteExtension],

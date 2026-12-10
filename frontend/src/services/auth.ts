@@ -51,11 +51,11 @@ export async function reserveProfile(user: User, username: string, displayName: 
       const owner = indexSnap.data().uid as string;
       if (owner !== user.uid) throw new UsernameTakenError();
     }
+    // No email here: any signed-in user may read another profile document.
     tx.set(profileRef, {
       uid: user.uid,
       username: uname,
       displayName: displayName.trim(),
-      email: user.email ?? '',
       avatarUrl: null,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),

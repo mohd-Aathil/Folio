@@ -107,13 +107,14 @@ export async function syncNotebookIdCard(notebook: Notebook, ownerDisplayName: s
     {
       notebookId: notebook.id,
       ownerId: notebook.ownerId,
-      ownerDisplayName,
       coverId: notebook.coverId,
       themeId: notebook.themeId,
       sharingEnabled: shared,
       policy: notebook.sharing.policy,
-      // A private notebook never publishes its title through the registry.
+      // A private notebook never publishes its title or the owner's name
+      // through the registry. Anyone signed in can read these cards.
       title: shared ? notebook.title : '',
+      ownerDisplayName: shared ? ownerDisplayName : '',
       updatedAt: serverTimestamp(),
     },
     { merge: true },
@@ -159,7 +160,8 @@ export async function createNotebook(input: CreateNotebookInput): Promise<Create
     tx.set(registryRef, {
       notebookId,
       ownerId: input.ownerId,
-      ownerDisplayName: input.ownerDisplayName,
+      // The card stays anonymous while the notebook is private.
+      ownerDisplayName: '',
       coverId: input.coverId,
       themeId: input.themeId,
       sharingEnabled: false,

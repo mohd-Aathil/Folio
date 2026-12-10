@@ -123,6 +123,26 @@ the site talks to that server.
 A free Render service has no permanent disk, so saved pages can be lost when it
 restarts. Each open browser keeps a copy and sends it again on reconnect.
 
+## Security notes
+
+- Secrets stay out of git. Only `.env.example` files are tracked; every real
+  `.env` is ignored. The Firebase web config in `frontend/.env` is public by
+  design: it ships inside the browser bundle. It must not be treated as a secret.
+  Keep service account keys and any `FIREBASE_SERVICE_ACCOUNT_JSON` in the host
+  settings only.
+- Firestore and Storage rules are the authority. A notebook, its pages and its
+  files are readable only by its owner and members. A viewer gets a read-only
+  socket on the collaboration server.
+- The collaboration server keeps the last 60 authentication attempts per
+  address per minute, 20 open sockets per account and 60 per address, and caps a
+  single WebSocket message at 4 MB.
+- Firebase Auth limits new account creation to 100 per hour per IP address. For
+  extra brute-force protection, lower the quota of the Identity Toolkit API in
+  the Google Cloud console.
+- The no-cost Spark plan allows 50,000 document reads and 20,000 writes per day.
+  Heavy use needs the Blaze plan. Enable App Check for the web app to reject
+  scripts that are not your site.
+
 ## Data model (Firestore)
 
 ```

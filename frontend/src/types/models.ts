@@ -6,7 +6,8 @@ export interface AppUser {
   uid: string;
   username: string;
   displayName: string;
-  email: string;
+  /** Not stored in Firestore: other signed-in users may read a profile. */
+  email?: string;
   avatarUrl: string | null;
   createdAt: Timestamp | null;
   updatedAt: Timestamp | null;
