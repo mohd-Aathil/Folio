@@ -116,6 +116,7 @@ Deploy the site with `firebase deploy --only hosting,firestore:rules` after a bu
 
 Deploy the collaboration server separately: `render.yaml` describes a free Render
 web service built from `backend/collaboration/Dockerfile`. It needs no secret.
+The live service is `wss://folio-collaboration.onrender.com` (free plan, project `folio-8f5c4`).
 Then set `VITE_COLLAB_URL=wss://<service-host>` in `frontend/.env` and rebuild, so
 the site talks to that server.
 
