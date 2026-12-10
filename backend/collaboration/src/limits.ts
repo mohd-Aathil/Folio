@@ -8,6 +8,9 @@
 
 const AUTH_WINDOW_MS = 60_000;
 const AUTH_MAX_PER_IP = 60;
+/** Used when no client address is known, so a flood is still limited. */
+const NO_IP_KEY = 'unknown';
+const AUTH_MAX_NO_IP = 300;
 const MAX_SESSIONS_PER_UID = 20;
 const MAX_SESSIONS_PER_IP = 60;
 const MAP_PRUNE_SIZE = 5_000;
@@ -36,16 +39,17 @@ function prune<T>(map: Map<string, T>, keep: (value: T) => boolean): void {
 
 /** Counts one authentication attempt for the address. Throws when over quota. */
 export function checkAuthAttempt(ip: string | null): void {
-  if (!ip) return;
+  const key = ip ?? NO_IP_KEY;
+  const limit = ip ? AUTH_MAX_PER_IP : AUTH_MAX_NO_IP;
   const now = Date.now();
-  const window = authAttempts.get(ip);
+  const window = authAttempts.get(key);
   if (!window || window.resetAt <= now) {
     prune(authAttempts, (entry) => entry.resetAt > now);
-    authAttempts.set(ip, { count: 1, resetAt: now + AUTH_WINDOW_MS });
+    authAttempts.set(key, { count: 1, resetAt: now + AUTH_WINDOW_MS });
     return;
   }
   window.count += 1;
-  if (window.count > AUTH_MAX_PER_IP) {
+  if (window.count > limit) {
     throw new Error('Too many connection attempts. Wait a minute and try again.');
   }
 }
