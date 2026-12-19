@@ -120,8 +120,10 @@ The live service is `wss://folio-collaboration.onrender.com` (free plan, project
 Then set `VITE_COLLAB_URL=wss://<service-host>` in `frontend/.env` and rebuild, so
 the site talks to that server.
 
-A free Render service has no permanent disk, so saved pages can be lost when it
-restarts. Each open browser keeps a copy and sends it again on reconnect.
+A free Render service has no permanent disk, so its SQLite file is cleared when
+it restarts. That is why every notebook is also saved in Firestore
+(`notebooks/{id}/collab/main`): the sync server is only for live editing, and
+the Firestore copy survives restarts and is loaded on every device.
 
 ## Security notes
 
@@ -150,6 +152,7 @@ users/{uid}                          profile, username, avatar
 usernameIndex/{username}             unique username reservation
 notebooks/{id}                       title, cover, theme, ownerId, sharing, settings, pageCount
 notebooks/{id}/pages/{pageId}        index, title, background
+notebooks/{id}/collab/main           full Yjs document backup (base64), written by editors
 notebooks/{id}/members/{uid}         role: owner | editor | viewer
 notebooks/{id}/accessRequests/{uid}  pending / approved / declined requests
 notebooks/{id}/activity/{eventId}    audit trail (create, share, invite, role change)
@@ -160,9 +163,10 @@ users/{uid}/favorites/{notebookId}   favourites
 userPreferences/{uid}                font / theme / notification preferences
 ```
 
-Browsers never write notebook content to Firestore. Content lives in one Yjs document =
-one notebook (`notebook:{id}`): a `pages` map, each page holding a `text` XML fragment
-(Tiptap) and an `objects` map of serialised Fabric objects keyed by stable object IDs.
+Live content lives in one Yjs document = one notebook (`notebook:{id}`): a `pages` map,
+each page holding a `text` XML fragment (Tiptap) and an `objects` map of serialised
+Fabric objects keyed by stable object IDs. The whole document is also stored as a
+base64 snapshot in `notebooks/{id}/collab/main` (editors only, 850 000 character cap).
 Image binaries go to Cloud Storage (`notebooks/{id}/images/...`), never into Firestore
 or Yjs.
 
@@ -175,7 +179,8 @@ or Yjs.
   membership, an approved request, or an invitation.
 - Firestore rules allow page writes only for owners and editors; viewers can read pages
   and activity but not write. Notebook edits by editors are limited to
-  `excerpt`, `pageCount` and timestamps.
+  `excerpt`, `pageCount` and timestamps. The notebook snapshot (`collab/{docId}`) is readable
+  by members and writable only by owners and editors.
 - The collaboration server verifies the Firebase ID token with the Admin SDK, then
   binds the requested document name to a notebook the caller owns or belongs to, and
   opens a read-only connection for viewers.
@@ -212,9 +217,9 @@ or Yjs.
   emulator serves uploads for free. Without billing, image upload will fail on a real
   project; drawing and text still work. Compress before upload (the app downsizes to
   1500 px JPEG).
-- **SQLite is development persistence.** For production, back the Hocuspocus server with
-  a durable store shared by all instances (Postgres/Redis via the database extension), and
-  keep the `DATABASE_SYNC_URL`-style separation in mind for horizontal scaling.
+- **SQLite on the sync server is only a cache.** The durable copy is the Firestore
+  snapshot (`notebooks/{id}/collab/main`). For many live instances, also back the Hocuspocus
+  server with a shared store (Postgres/Redis via the database extension).
 - **PDF export** uses the browser print dialog from reading mode, not a server renderer.
 - Google sign-in needs an authorised domain; in local dev only email/password is seeded.
 - The dev builds expose `window.__folio`, `__folioDoc` and `__folioCanvas` for debugging.

@@ -185,6 +185,17 @@ service cloud.firestore {
         allow delete: if signedIn() && (isOwner(nbId) || requestId == uid());
       }
 
+      // Full Yjs document backup. The live sync server has no permanent disk
+      // on the free plan, so this copy in Firestore keeps the pages safe.
+      match /collab/{docId} {
+        allow read: if isMember(nbId);
+        allow create, update: if isEditor(nbId)
+          && request.resource.data.updatedBy == uid()
+          && request.resource.data.data is string
+          && request.resource.data.data.size() < 900000;
+        allow delete: if isOwner(nbId);
+      }
+
       match /activity/{activityId} {
         allow read: if isMember(nbId);
         allow create: if signedIn()

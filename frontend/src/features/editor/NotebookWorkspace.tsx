@@ -18,6 +18,7 @@ import {
 import { watchMembers } from '../../services/sharing';
 import { uploadNotebookImage } from '../../services/storage';
 import { useNotebookCollab } from '../collaboration/useNotebookCollab';
+import { useNotebookBackup } from '../collaboration/useNotebookBackup';
 import { useAwarenessUsers } from '../collaboration/useAwarenessUsers';
 import { copyPageArtwork, ensurePage, removeSharedPage } from '../collaboration/yjsModel';
 import { getTheme } from '../../data/design';
@@ -97,6 +98,8 @@ export default function NotebookWorkspace() {
 
   const canEdit = role === 'owner' || role === 'editor';
   const isOwner = role === 'owner';
+
+  useNotebookBackup(collab.doc, notebookId, profile?.uid, canEdit);
 
   /* ---------------------------------------------------------------- */
   /* Current page                                                     */

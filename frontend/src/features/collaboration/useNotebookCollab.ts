@@ -4,6 +4,7 @@ import { IndexeddbPersistence } from 'y-indexeddb';
 import { HocuspocusProvider } from '@hocuspocus/provider';
 import { ySyncPluginKey } from 'y-prosemirror';
 import { auth } from '../../services/firebase';
+import { applyCloudSnapshot } from '../../services/documentSync';
 import { colorFromId } from '../../utils/ids';
 import type { AppUser, CollabStatus } from '../../types/models';
 import { LOCAL_ORIGIN, pagesMap } from './yjsModel';
@@ -65,6 +66,12 @@ export function useNotebookCollab(notebookId: string | undefined, user: AppUser 
     const manager = new Y.UndoManager(pagesMap(local), {
       trackedOrigins: new Set<unknown>([null, LOCAL_ORIGIN, ySyncPluginKey]),
       captureTimeout: 700,
+    });
+
+    // The Firestore copy is the durable one: the sync server may have lost
+    // its disk. Yjs merges it safely with the local cache and the live sync.
+    void applyCloudSnapshot(local, notebookId).catch((err) => {
+      console.warn('cloud snapshot load failed', (err as { code?: string }).code ?? err);
     });
 
     setDoc(local);

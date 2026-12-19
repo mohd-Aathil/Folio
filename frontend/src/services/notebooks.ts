@@ -491,6 +491,7 @@ export async function deleteNotebook(nb: Notebook): Promise<void> {
   membersSnap.docs.forEach((d) => batch.delete(d.ref));
   requestsSnap.docs.forEach((d) => batch.delete(d.ref));
   activitySnap.docs.forEach((d) => batch.delete(d.ref));
+  batch.delete(doc(db, 'notebooks', nb.id, 'collab', 'main'));
   batch.delete(doc(db, 'notebooks', nb.id));
   batch.delete(doc(db, 'notebookIds', nb.publicId));
 
